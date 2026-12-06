@@ -27,6 +27,11 @@ pub struct Cli {
     #[arg(long, env = "EDGETPU_LIB", default_value = "libedgetpu.so.1.0")]
     pub edgetpu_delegate: PathBuf,
 
+    /// Path to EdgeTPU device (e.g., /sys/bus/usb/devices/7-2 or /dev/coral).
+    /// If not specified, libedgetpu will auto-detect the first available device.
+    #[arg(long, env = "EDGETPU_DEVICE_PATH")]
+    pub edgetpu_device_path: Option<String>,
+
     /// Enable verbose debug logging.
     #[arg(long, short, env = "DEBUG", default_value_t = false)]
     pub debug: bool,

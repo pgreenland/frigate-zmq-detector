@@ -33,6 +33,7 @@ pub struct TfliteManager {
     model: Option<&'static Model<'static>>,
     interpreter: Option<Interpreter<'static>>,
     delegate_path: String,
+    device_path: Option<String>,
     use_delegate: bool,
     threads: i32,
 }
@@ -47,6 +48,7 @@ impl TfliteManager {
             model: None,
             interpreter: None,
             delegate_path: String::new(),
+            device_path: None,
             use_delegate: false,
             threads,
         }
@@ -56,6 +58,11 @@ impl TfliteManager {
     pub fn set_delegate(&mut self, path: &str, enabled: bool) {
         self.delegate_path = path.to_string();
         self.use_delegate = enabled;
+    }
+
+    /// Configure EdgeTPU device path.
+    pub fn set_device_path(&mut self, path: Option<String>) {
+        self.device_path = path;
     }
 
     /// Returns true if model bytes are cached.
@@ -90,6 +97,7 @@ impl TfliteManager {
             model_ref,
             self.library,
             &self.delegate_path,
+            self.device_path.as_deref(),
             self.use_delegate,
             self.threads,
         ) {
@@ -194,9 +202,18 @@ fn build_interpreter<'a>(
     model: &'a Model,
     library: &'a Library,
     delegate_path: &str,
+    device_path: Option<&str>,
     use_delegate: bool,
     threads: i32,
 ) -> Result<Interpreter<'a>> {
+    // Set EdgeTPU device path via environment variable if specified
+    // This must be set before loading the delegate
+    if let Some(path) = device_path {
+        unsafe {
+            std::env::set_var("EDGETPU_DEVICE_PATH", path);
+        }
+    }
+    
     let mut builder = Interpreter::builder(library)
         .map_err(|e| SidecarError::Tflite(format!("Interpreter::builder failed: {e:#?}")))?;
     builder = builder.num_threads(threads);

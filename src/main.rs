@@ -81,12 +81,17 @@ fn run() -> Result<()> {
     let mut manager = match cli.backend {
         BackendKind::EdgeTpu => {
             log::info!("Detector backend: edgetpu");
+            
+            if let Some(ref path) = cli.edgetpu_device_path {
+                log::info!("EdgeTPU device path: {}", path);
+            }
 
             let library = load_tflite(&cli.tflite_lib)?;
             let library = Box::leak(Box::new(library));
 
             let mut manager = TfliteManager::new(library, cli.threads);
             manager.set_delegate(&cli.edgetpu_delegate.to_string_lossy(), true);
+            manager.set_device_path(cli.edgetpu_device_path.clone());
 
             manager
         }
